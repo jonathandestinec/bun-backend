@@ -23,11 +23,11 @@ const withHeaders =
     const res = await handler(req, server);
     res.headers.set("X-Content-Type-Options", "nosniff");
     res.headers.set("Referrer-Policy", "no-referrer");
-    if (ALLOWED_ORIGINS.includes(req.headers.get("origin")!)) {
-      res.headers.set(
-        "Access-Control-Allow-Origin",
-        req.headers.get("origin")!,
-      );
+    res.headers.set("Access-Control-Allow-Methods", "GET, POST");
+    res.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    const origin = req.headers.get("origin");
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+      res.headers.set("Access-Control-Allow-Origin", origin);
       res.headers.set("Vary", "Origin");
     }
     return res;
@@ -40,7 +40,6 @@ const NewBookmark = z.object({
 });
 
 const bookmarksPath = join(import.meta.dir, "data", "bookmarks.json");
-console.log("Bookmarks path:", bookmarksPath);
 
 const readBookmarks = async (): Promise<Bookmark[]> => {
   const file = Bun.file(bookmarksPath);
@@ -58,11 +57,11 @@ export const server = Bun.serve({
   port: Number(process.env.PORT) || 3000,
   routes: {
     "/api/bookmarks": {
-      GET: async () => {
+      GET: withHeaders(async () => {
         const bookmarks = await readBookmarks();
         return Response.json(bookmarks);
-      },
-      POST: async (req) => {
+      }),
+      POST: withHeaders(async (req) => {
         const body = await req.json().catch(() => undefined);
         const parsed = NewBookmark.safeParse(body);
         if (!parsed.success) {
@@ -79,7 +78,18 @@ export const server = Bun.serve({
         bookmarks.push(newBookmark);
         await saveBookmarks(bookmarks);
         return Response.json(newBookmark, { status: 201 });
-      },
+      }),
+
+      OPTIONS: withHeaders(
+        () =>
+          new Response(null, {
+            status: 204,
+            headers: {
+              "Access-Control-Allow-Methods": "GET, POST",
+              "Access-Control-Allow-Headers": "Content-Type",
+            },
+          }),
+      ),
     },
   },
 });
