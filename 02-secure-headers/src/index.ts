@@ -18,7 +18,7 @@ const bookmarksPath = new URL("./bookmarks.json", import.meta.url).pathname;
 const readBookmarks = async (): Promise<Bookmark[]> => {
   const file = Bun.file(bookmarksPath);
 
-  if (!file.exists) return [];
+  if (!file.exists()) return [];
 
   return file.json();
 };
