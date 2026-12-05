@@ -1,3 +1,7 @@
+import { z } from "zod";
+import { join } from "node:path";
+
+
 type Bookmark = {
   id: string;
   title: string;
@@ -5,20 +9,19 @@ type Bookmark = {
   description: string;
 };
 
-import { z } from "zod";
-
 const NewBookmark = z.object({
   url: z.url({ protocol: /^https?$/ }).max(2048),
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(2000),
 });
 
-const bookmarksPath = new URL("./bookmarks.json", import.meta.url).pathname;
+const bookmarksPath = join(import.meta.dir, "data", "bookmarks.json");
+console.log("Bookmarks path:", bookmarksPath);
 
 const readBookmarks = async (): Promise<Bookmark[]> => {
   const file = Bun.file(bookmarksPath);
 
-  if (!file.exists()) return [];
+  if (!(await file.exists())) return [];
 
   return file.json();
 };
@@ -28,6 +31,7 @@ const saveBookmarks = async (bookmarks: Bookmark[]): Promise<void> => {
 };
 
 export const server = Bun.serve({
+  port: Number(process.env.PORT) || 3000,
   routes: {
     "/api/bookmarks": {
       GET: async () => {
@@ -55,3 +59,5 @@ export const server = Bun.serve({
     },
   },
 });
+
+console.log(`Listening on http://localhost:${server.port}`);
