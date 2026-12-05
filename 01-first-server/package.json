@@ -1,0 +1,19 @@
+{
+  "name": "01-first-server",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check",
+    "dev": "bun --hot src/index.ts",
+    "start": "bun src/index.ts",
+    "test": "bun test",
+    "check": "bun check",
+    "fmt": "bun fmt",
+    "verify": "bun fmt --check && bun check && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
