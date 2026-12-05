@@ -1,13 +1,37 @@
 import { z } from "zod";
 import { join } from "node:path";
 
-
 type Bookmark = {
   id: string;
   title: string;
   url: string;
   description: string;
 };
+
+type Handler = (
+  req: Bun.BunRequest,
+  server: Bun.Server<unknown>,
+) => Response | Promise<Response>;
+
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .filter(Boolean);
+
+const withHeaders =
+  (handler: Handler): Handler =>
+  async (req, server) => {
+    const res = await handler(req, server);
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("Referrer-Policy", "no-referrer");
+    if (ALLOWED_ORIGINS.includes(req.headers.get("origin")!)) {
+      res.headers.set(
+        "Access-Control-Allow-Origin",
+        req.headers.get("origin")!,
+      );
+      res.headers.set("Vary", "Origin");
+    }
+    return res;
+  };
 
 const NewBookmark = z.object({
   url: z.url({ protocol: /^https?$/ }).max(2048),
